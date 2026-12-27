@@ -1,0 +1,236 @@
+diff --git a/app.js b/app.js
+--- a/app.js
++++ b/app.js
+@@ -102,6 +102,7 @@
+   { target: "buying-obstacle", label: "购买阻碍" },
+   { target: "golden-three", label: "黄金三秒" },
+   { target: "viral-script", label: "爆款脚本" },
++  ...(window.LocalEdit ? [{ target: "local-edit", label: "智能剪辑" }] : []),
+   { target: "viral-rewrite", label: "爆款改写" },
+ 
+   { target: "competitor-research", label: "竞品视频研究" },
+@@ -734,6 +735,7 @@
+   { value: "buying-obstacle", label: "购买阻碍" },
+   { value: "golden-three", label: "黄金三秒" },
+   { value: "viral-script", label: "爆款脚本" },
++  ...(window.LocalEdit ? [{ value: "local-edit", label: "智能剪辑" }] : []),
+   { value: "viral-rewrite", label: "爆款改写" },
+   { value: "competitor-insights", label: "竞品洞察" },
+   { value: "voc-analysis", label: "VOC 分析" },
+@@ -750,12 +752,13 @@
+   "content-strategy": "内容策略",
+   "buying-obstacle": "购买阻碍",
+   "viral-copy": "文案内容",
++  "local-edit": "智能剪辑",
+   "viral-rewrite": "爆款改写",
+   "competitor-insights": "竞品洞察",
+   "voc-analysis": "VOC 分析",
+   "video-analysis": "分镜拆解",
+ };
+-const HISTORY_TEXT_TYPES = new Set(["viral-rewrite", "content-strategy", "buying-obstacle", "viral-copy", "competitor-insights", "voc-analysis", "video-analysis"]);
++const HISTORY_TEXT_TYPES = new Set(["local-edit", "viral-rewrite", "content-strategy", "buying-obstacle", "viral-copy", "competitor-insights", "voc-analysis", "video-analysis"]);
+ 
+ const VOLC_SEED_TTS_1_RESOURCE_ID = "seed-tts-1.0";
+ const VOLC_SEED_TTS_2_RESOURCE_ID = "seed-tts-2.0";
+@@ -1204,6 +1207,7 @@
+     "learning-center": "内容大脑 · 问道黑牛",
+     "golden-three": "内容大脑 · 黄金三秒",
+     "viral-script": "内容大脑 · 爆款脚本",
++    "local-edit": "内容大脑 · 智能剪辑",
+     "viral-rewrite": "内容大脑 · 爆款改写",
+     "digital-human-image": "内容大脑 · 数字人图片生成",
+     "aigc": "内容大脑 · AIGC 创作",
+@@ -1229,6 +1233,7 @@
+     syncViralCopyGenerateButtonState("opening");
+   }
+   if (normalizedModuleName === "history") loadHistoryRecords();
++  if (normalizedModuleName === "local-edit") window.LocalEdit?.refresh();
+   if (normalizedModuleName === "viral-rewrite") window.ViralRewrite?.onOpen();
+   if (normalizedModuleName === "aigc") window.AigcStudio?.onOpen();
+   if (normalizedModuleName === "competitor-research") window.CompetitorResearch?.onOpen();
+@@ -6281,6 +6286,7 @@
+     rewriteButton.type = "button"; rewriteButton.className = "secondary-action"; rewriteButton.textContent = "以此稿为参考改写";
+     rewriteButton.addEventListener("click", () => window.ViralRewrite?.openReference({ type: "copy", title: script.titleChinese || "爆款脚本", text: script.contentEnglish, completeTranscript: true }));
+     header.appendChild(rewriteButton);
++    window.LocalEdit?.addButton(header, "爆款脚本", script.titleChinese, formatBilingualScriptsForHistory([script]), String(index + 1));
+     card.append(
+       header,
+       createBilingualLanguageBlock("English Spoken Script · en-US", script.contentEnglish, "en-US"),
+@@ -12876,7 +12882,7 @@
+   });
+   const downloadButton = createHistoryActionButton({
+     action: "download",
+-    label: "下载",
++    label: type === "local-edit" ? "下载脚本" : "下载",
+     tone: "ghost",
+     icon:
+       '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4" /><path d="M5 19h14" /></svg>',
+@@ -12953,6 +12959,7 @@
+ 
+ function getHistoryOpenLabel(type) {
+   const normalizedType = normalizeHistoryType(type);
++  if (normalizedType === "local-edit") return "查看剪辑";
+   if (normalizedType === "video") return "预览视频";
+   if (normalizedType === "image") return "查看图片";
+   if (normalizedType === "voice") return "播放音频";
+@@ -12987,6 +12994,10 @@
+   if (!record) return;
+   const action = button.dataset.historyAction;
+   const type = normalizeHistoryType(record.type);
++  if (type === "local-edit" && ["open", "detail"].includes(action)) {
++    window.LocalEdit?.openJob(record.taskId);
++    return;
++  }
+   if (type === "viral-rewrite" && ["open", "detail"].includes(action)) {
+     await window.ViralRewrite?.openRecord(record.meta.rewriteId); return;
+   }
+@@ -13040,6 +13051,13 @@
+     return;
+   }
+ 
++  if (action === "download" && type === "local-edit") {
++    const link = document.createElement("a");
++    link.href = "/api/local-edit?id=" + encodeURIComponent(record.taskId) + "&file=" + encodeURIComponent("脚本.txt");
++    link.download = "剪辑脚本.txt";
++    link.click();
++    return;
++  }
+   if (action === "download" && HISTORY_TEXT_TYPES.has(type)) {
+     downloadHistoryText(record);
+     return;
+@@ -13101,6 +13119,11 @@
+   }
+ 
+   const content = record.content || record.summary || buildHistoryDetail(record);
++  if (getHistoryRecordFilter(record) === "viral-script") {
++    const scripts = content.split(/\n+(?=【第\s*\d+\s*条[：:])/);
++    scripts.forEach((text, index) => window.LocalEdit?.addButton(historyDetailBody, "历史脚本",
++      record.title + " · 第 " + (index+1) + " 条", text, record.id + "-" + index, false, "剪辑第 " + (index+1) + " 条"));
++  }
+   const documentView = renderHistoryDetailDocument(content);
+   if (type === "voc-analysis" && window.VocReviewBrowser) {
+     const browser = window.VocReviewBrowser.create({ historyId: record.id });
+diff --git a/index.html b/index.html
+--- a/index.html
++++ b/index.html
+@@ -25,6 +25,7 @@
+     <link rel="stylesheet" href="./ui-system/voc-analysis.css?v=20261124-voc-chart" />
+     <link rel="stylesheet" href="./ui-system/design-system.css?v=20260817-model-picker-v3" />
+     <link rel="stylesheet" href="/assets/video-analysis-v2.css?v=20261105-reading-workspace" />
++    <link rel="stylesheet" href="/assets/local-edit.css">
+     <link rel="stylesheet" href="/assets/viral-rewrite.css?v=20261018">
+     <link rel="stylesheet" href="./ui-system/reading-workspace.css?v=20261105-2">
+     <link rel="stylesheet" href="./ui-system/platform-workspace.css?v=20261105-acceptance-4">
+@@ -90,6 +91,10 @@
+                 <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4h10v16H4zM8 8h3M8 12h3M16 6l4 4-4 4M14 10h6" /></svg></span>
+                 爆款改写
+               </a>
++              <a class="nav-item" href="#module=local-edit" title="智能剪辑" data-module-target="local-edit" hidden>
++                <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="m8 8 13 13M8 16 21 3"/></svg></span>
++                智能剪辑
++              </a>
+ 
+             </div>
+           </section>
+@@ -1308,6 +1313,29 @@
+ 
+             </aside>
+           </div>
++        </section>
++
++        <section class="module-view" data-module-view="local-edit" hidden>
++          <div id="cutChat">
++            <div id="cutMessages" role="log" aria-live="polite" aria-label="剪辑对话"></div>
++            <div id="cutDock">
++              <h1>今天想怎么剪？</h1>
++              <form id="cutForm" autocomplete="off">
++                <textarea id="cutMessage" aria-label="发消息给剪辑 Agent" maxlength="4000" rows="2" placeholder="说说你的想法，比如「剪一条 15 秒眉胶视频，用左右对比开场」"></textarea>
++                <div class="cut-tools">
++                  <button type="button" id="cutPlus" title="脚本、素材与对话" aria-label="脚本、素材与对话" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
++                  <button type="button" id="cutAttachment" title="查看或更换脚本"><svg viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5zM14 3v6h5M9 13h6M9 17h4"/></svg><span>眉胶2.docx</span></button>
++                  <button type="button" id="cutSettings" title="剪辑设置" aria-label="剪辑设置"><svg viewBox="0 0 24 24"><path d="M3 7h3m4 0h11M3 17h11m4 0h3"/><circle cx="8" cy="7" r="2.4"/><circle cx="16" cy="17" r="2.4"/></svg></button>
++                  <button id="cutGo" title="发送" aria-label="发送" disabled><svg viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
++                </div>
++              </form>
++              <div id="cutError" role="alert" hidden></div>
++            </div>
++          </div>
++          <dialog id="cutDialog" aria-labelledby="cutHeading">
++            <div class="cut-bar"><h2 id="cutHeading"></h2><button type="button" id="cutClose" aria-label="关闭">×</button></div>
++            <div id="cutPanel"></div>
++          </dialog>
+         </section>
+ 
+         <section class="module-view" data-module-view="viral-rewrite" hidden>
+@@ -2811,6 +2839,7 @@
+                 <button type="button" data-history-filter="buying-obstacle">购买阻碍</button>
+                 <button type="button" data-history-filter="golden-three">黄金三秒</button>
+                 <button type="button" data-history-filter="viral-script">爆款脚本</button>
++                <button type="button" data-history-filter="local-edit" hidden>智能剪辑</button>
+                 <button type="button" data-history-filter="viral-rewrite">爆款改写</button>
+                 <button type="button" data-history-filter="competitor-insights">竞品洞察</button>
+                 <button type="button" data-history-filter="voc-analysis">VOC 分析</button>
+@@ -2915,6 +2944,7 @@
+     <script src="/assets/video-analysis-v2.js?v=20261105-acceptance-4"></script>
+     <script src="./assets/voc-review-browser.js?v=20261124-voc-chart"></script>
+     <script src="./assets/voc-topic-chart.js?v=20261124-voc-chart"></script>
++    <script src="/assets/local-edit.js"></script>
+   <script src="./app.js?v=20261124-research-ui-1"></script>
+     <script src="/assets/video-channels.js?v=video-providers-20261202"></script>
+     <script src="/assets/special-shots.js?v=video-providers-20261202"></script>
+diff --git a/server.js b/server.js
+--- a/server.js
++++ b/server.js
+@@ -132,6 +132,10 @@
+       return;
+     }
+ 
++    if (url.pathname === "/api/local-edit" && host === "127.0.0.1" && !authConfig.enabled && req.headers.host === host + ":" + port) {
++      await require("./api/_local-edit")(req, res, url, sendJson);
++      return;
++    }
+     const apiHandler = getApiHandler(url.pathname);
+     if (apiHandler) {
+       req.url = `${url.pathname}${url.search}`;
+diff --git a/api/history.js b/api/history.js
+--- a/api/history.js
++++ b/api/history.js
+@@ -14,6 +14,7 @@
+   "content-strategy": "内容策略",
+   "buying-obstacle": "购买阻碍",
+   "viral-copy": "爆量文案",
++  "local-edit": "智能剪辑",
+   "competitor-insights": "竞品洞察",
+   "voc-analysis": "VOC 分析",
+   "video-analysis": "分镜拆解",
+diff --git a/assets/viral-rewrite.js b/assets/viral-rewrite.js
+--- a/assets/viral-rewrite.js
++++ b/assets/viral-rewrite.js
+@@ -61,7 +61,7 @@
+       card.append(details('逐段结构对应与复核', [...s.structureMapping.map(m => `${r.analysis.masterTemplate.structure.find(n => n.id === m.stageId)?.stage || m.stageId}：${m.content}`), `结构：${s.consistency.structureCheck}`, `逻辑：${s.consistency.logicCheck}`, `商品事实：${s.consistency.productTruthCheck}`, `文案边界：${s.consistency.usComplianceCheck}`, ...s.claimChecks.map(c => `主张：${c.claim}\n依据：${c.sourceExcerpt}\n适用范围：${c.scope}`), `发布前仍需核对：${s.complianceReview.notChecked.join('；')}`].join('\n\n')));
+       const actions = node('div', '', 'rewrite-actions'); actions.append(button('复制此稿', async () => { await navigator.clipboard.writeText(s.scriptText); $('rewriteStatus').textContent = `已复制第 ${i + 1} 条英文稿`; }));
+       const production = button('发送英文稿到数字人视频', () => { if (scriptInput) scriptInput.value = s.scriptText; updateDigitalVideoDuration(); setActiveModule('digital-human-video'); });
+-      production.disabled = s.complianceReview.humanReviewRequired || !s.complianceReview.generationGatePassed; actions.append(production); card.append(actions);
++      production.disabled = s.complianceReview.humanReviewRequired || !s.complianceReview.generationGatePassed; actions.append(production); window.LocalEdit?.addButton(actions, '爆款改写', s.title, s.scriptText, r.id + '-' + i, production.disabled); card.append(actions);
+       card.append(node('small', production.disabled ? '发布前仍有事实或商业关系待复核，暂不送入制作。' : '完整稿已生成；实际发布前仍需核对画面、商品与披露。')); out.append(card);
+     });
+     out.append(analysisDetails);
+diff --git a/tools/test-app-contracts.js b/tools/test-app-contracts.js
+--- a/tools/test-app-contracts.js
++++ b/tools/test-app-contracts.js
+@@ -863,6 +863,7 @@
+     "golden-three",
+     "viral-script",
+     "viral-rewrite",
++    "local-edit",
+     "competitor-research",
+     "competitor-insights",
+     "voc-analysis",
+@@ -880,6 +881,7 @@
+       "黄金三秒",
+       "爆款脚本",
+       "爆款改写",
++      "智能剪辑",
+       "竞品视频研究",
+       "竞品洞察",
+       "VOC 分析",

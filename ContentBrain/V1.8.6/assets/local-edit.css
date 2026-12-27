@@ -1,0 +1,55 @@
+#cutChat,#cutDialog{--ink:#1d302a;--green:#16664c;--mute:#64766d;--line:#dfe5e0;--wash:#edf3ee;color:var(--ink);font:15px/1.7 var(--ui-font-sans);overflow-wrap:anywhere}
+#cutChat{width:min(100%,740px);margin:auto;height:calc(100dvh - 132px);min-height:300px;display:flex;flex-direction:column;justify-content:center}
+#cutChat:not(.started){padding-bottom:11vh}
+#cutChat h1{font:600 clamp(25px,3vw,32px)/1.45 var(--ui-font-sans);margin:0 0 26px;text-align:center;letter-spacing:.01em;color:var(--ink);outline:none}
+#cutChat.started h1,#cutChat:not(.started) #cutMessages,#cutChat [hidden]{display:none}
+#cutForm{padding:17px 14px 12px;background:white;border:1px solid var(--line);border-radius:24px;box-shadow:0 3px 12px #20362b09,0 10px 32px #20362b05;transition:border-color .15s}
+#cutForm:focus-within{border-color:#9dbdb1}
+#cutMessage{display:block;margin:0;width:100%;min-height:60px;max-height:min(29dvh,210px);padding:0 7px;resize:none;border:none;box-shadow:none;color:var(--ink);background:none;outline:none;font:16px/1.65 var(--ui-font-sans)}
+#cutMessage::placeholder{color:#7c8782}
+#cutChat button,#cutDialog button{display:inline-flex;align-items:center;justify-content:center;border:0;font:inherit;cursor:pointer;color:var(--ink);background:transparent;box-shadow:none;padding:0}
+#cutChat button:hover,#cutDialog button:hover{background:var(--wash)}
+#cutChat button:focus-visible,#cutDialog :focus-visible{outline:2px solid var(--green);outline-offset:2px}
+#cutForm .cut-tools,.cut-bar{display:flex;align-items:center;gap:7px}
+#cutForm .cut-tools button,#cutDialog #cutClose{width:38px;height:38px;min-height:38px;border-radius:50%;color:#52685f;flex-shrink:0}
+#cutForm svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+#cutForm #cutPlus{border:1px solid var(--line)}
+#cutForm #cutAttachment{width:auto;max-width:55%;padding:0 10px;gap:6px;border-radius:10px;font-size:13px;flex-shrink:1;min-width:0}
+#cutForm #cutAttachment svg{width:16px}
+#cutAttachment span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#cutSettings{margin-left:auto}
+#cutForm #cutGo{background:var(--green);color:white}
+#cutForm #cutGo:disabled{color:white;background:#adbbb4;cursor:default}
+#cutError{margin:10px 10px 0;color:#a43b33;font-size:14px}
+#cutMessages{flex:1;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;padding:12px 10px 14px 3px}
+#cutMessages .me{max-width:84%;width:fit-content;margin:16px 0 22px auto;padding:10px 17px;background:#e7efea;border-radius:20px 20px 4px 20px}
+#cutMessages p,#cutMessages pre,#cutDialog p{white-space:pre-wrap;margin:10px 0;color:inherit;line-height:1.75}
+#cutMessages .answer{margin:0 0 22px}
+#cutMessages article:last-child .answer{margin-bottom:4px}
+#cutChat.started #cutMessage{min-height:42px}
+#cutChat.started #cutForm{padding-top:13px}
+#cutChat.started #cutDock{margin-top:10px}
+#cutMessages details{margin:10px 0}
+#cutMessages summary{font-size:14px;cursor:pointer;color:var(--green)}
+#cutMessages video{display:block;width:min(240px,100%,25dvh);height:auto;aspect-ratio:9/16;object-fit:contain;background:black;border-radius:14px;margin:12px 0}
+#cutMessages a{display:inline-block;color:var(--green);font-size:13px;margin:4px 14px 2px 0}
+#cutMessages .still{display:flex;gap:14px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center;font-size:14px}
+#cutMessages img{width:60px;border-radius:7px}
+#cutMessages pre,#cutMessages small,#cutDialog small{display:block;font:13px/1.7 var(--ui-font-sans);color:var(--mute)}
+#cutMessages pre{max-height:180px;overflow:auto}
+#cutMessages .confirm,#cutDialog .confirm{padding:9px 16px;color:white;background:var(--green);border-radius:22px;font-size:14px;margin-top:10px}
+#cutMessages button:disabled,#cutDialog button:disabled{opacity:.55;cursor:default}
+#cutDialog{width:min(440px,92vw);max-height:82dvh;border:1px solid var(--line);padding:22px;border-radius:22px;box-shadow:0 16px 56px #08231924;background:white;margin:auto}
+#cutDialog::backdrop{background:#18302740}
+#cutDialog:not([open]){display:none}
+#cutDialog .cut-bar{justify-content:space-between;margin-bottom:12px}
+#cutDialog h2{font-size:19px;margin:0}
+#cutDialog #cutClose{font-size:23px}
+#cutDialog label{display:block;font-size:14px;margin:12px 0}
+#cutDialog [hidden]{display:none!important}
+#cutDialog select,#cutDialog input,#cutDialog textarea{display:block;font:inherit;width:100%;border:1px solid var(--line);border-radius:11px;padding:10px;margin-top:5px}
+#cutDialog .confirm+small{margin-top:12px}
+#cutDialog .choice{width:100%;text-align:left;justify-content:flex-start;padding:10px;border-radius:10px}
+#cutDialog .gallery{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:14px}
+#cutDialog img{width:100%;border-radius:6px}
+@media(max-width:700px){#cutChat{height:calc(100dvh - 120px)}#cutChat:not(.started){padding-bottom:7vh}#cutForm{padding:14px 10px 10px}#cutMessage{min-height:80px}#cutForm .cut-tools{gap:3px}}
